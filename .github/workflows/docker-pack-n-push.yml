@@ -1,0 +1,74 @@
+name: Docker pack and push
+
+on:
+  workflow_call:
+    inputs:
+      image_name:
+        description: 'Назва репозиторію Docker Hub (логін/назва)'
+        required: true
+        type: string
+      tag:
+        description: 'Тег образу'
+        required: false
+        type: string
+        default: 'latest'
+      push:
+        description: 'Чи публікувати образ у Docker Hub'
+        required: false
+        type: boolean
+        default: false
+      dockerfile:
+        description: 'Шлях до Dockerfile'
+        required: false
+        type: string
+        default: './Dockerfile'
+    secrets:
+      DOCKERHUB_USERNAME:
+        required: true
+      DOCKERHUB_TOKEN:
+        required: true
+
+jobs:
+  docker-pack-n-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Тільки для main: вхід у Docker Hub і публікація
+      - name: Login to Docker Hub
+        if: ${{ inputs.push }}
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push to Docker Hub
+        if: ${{ inputs.push }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ inputs.dockerfile }}
+          push: true
+          tags: ${{ inputs.image_name }}:${{ inputs.tag }}
+
+      - name: Build image to tar file
+        if: ${{ !inputs.push }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ inputs.dockerfile }}
+          push: false
+          tags: ${{ inputs.image_name }}:${{ inputs.tag }}
+          outputs: type=docker,dest=/tmp/image.tar
+
+      - name: Upload image artifact
+        if: ${{ !inputs.push }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-image
+          path: /tmp/image.tar
+          retention-days: 7
