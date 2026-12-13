@@ -36,13 +36,14 @@ jobs:
     uses: ./.github/workflows/docker-pack-n-push.yml
     with:
       image_name: kristinaks23/items-api
-      artifact_name: api-image
       tag: latest
+      artifact_name: api-image
       push: ${{ github.ref == 'refs/heads/main' }}
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-   docker-frontend:
+
+  docker-frontend:
     needs: build-n-test
     uses: ./.github/workflows/docker-pack-n-push.yml
     with:
@@ -72,11 +73,15 @@ jobs:
     needs: build-n-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Helm lint
         run: helm lint k8s
+
       - name: Helm package
         run: helm package k8s --destination dist
+
       - name: Upload chart artifact
         uses: actions/upload-artifact@v4
         with:

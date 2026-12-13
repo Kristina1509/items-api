@@ -1,0 +1,33 @@
+api:
+  replicas: 1
+  image:
+    repository: kristinaks23/items-api
+    tag: latest
+  servicePort: 8080
+  containerPort: 8000
+
+frontend:
+  replicas: 1
+  image:
+    repository: kristinaks23/items-frontend
+    tag: latest
+  servicePort: 80
+
+migrator:
+  image:
+    repository: kristinaks23/items-migrator
+    tag: latest
+
+postgres:
+  image: postgres:16-alpine
+  db: itemsdb
+  user: items
+  password: items-pass
+  storage:
+    className: standard
+    size: 1Gi
+
+ingress:
+  enabled: true
+  className: nginx
+  host: webapp.lab.test

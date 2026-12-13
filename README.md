@@ -1,65 +1,34 @@
-# Items API
+## Items: клієнт, API, база даних і Helm Chart
 
-REST API для керування об'єктами (items), розроблений на Python із використанням FastAPI.
+Застосунок складається з:
+- **frontend** — односторінковий клієнт (HTML + JavaScript, nginx), працює з API за відносним шляхом `/api/items`;
+- **api** — REST API на FastAPI з ORM SQLAlchemy (Code-First);
+- **PostgreSQL** — база даних (StatefulSet із PersistentVolumeClaim);
+- **migrator** — консольний застосунок на Alembic, який застосовує міграції (запускається як Kubernetes Job);
+- **Helm Chart** у каталозі `k8s/` описує всі компоненти.
 
-## Опис
+Образи: `kristinaks23/items-api`, `kristinaks23/items-frontend`, `kristinaks23/items-migrator`.
 
-Сервіс реалізує CRUD-операції для сутності Item. Дані зберігаються в пам'яті застосунку. Сервіс повертає відповіді у форматі JSON, використовує коректні HTTP status codes та підтримує специфікацію OpenAPI зі Swagger UI.
-
-## Технології
-
-- Python 3.12
-- FastAPI
-- Pytest
-- Docker
-- GitHub
-- Azure DevOps
-- Docker Hub
-
-## Функціональність
-
-| Метод | Endpoint | Опис |
-|---|---|---|
-| GET | /api/items | Отримати список об'єктів |
-| GET | /api/items/{item_id} | Отримати об'єкт за ідентифікатором |
-| POST | /api/items | Створити новий об'єкт |
-| PUT | /api/items/{item_id} | Оновити наявний об'єкт |
-| DELETE | /api/items/{item_id} | Видалити об'єкт |
-
-## Документація API
-
-Після запуску сервісу доступні:
-
-- Swagger UI: http://localhost:8000/docs
-- OpenAPI-специфікація: http://localhost:8000/openapi.json
-
-## Локальний запуск
+### Як упакувати Helm Chart
 
 ```bash
-python -m venv .venv
-.venv\Scripts\activate        
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+helm lint k8s
+helm package k8s --destination dist
 ```
+У CI архів `webapp-<версія>.tgz` зберігається в артефактах запуску GitHub Actions (`helm-chart`).
+Версія чарту й застосунку задається у `k8s/Chart.yaml`.
 
-## Збирання та запуск Docker-образу
+### Як встановити
 
 ```bash
-docker build -t items-api .
-docker run -p 8000:8000 items-api
+helm upgrade --install lab k8s -n webapp-lab --create-namespace --wait --timeout 5m
+kubectl -n webapp-lab get pods,svc,pvc,ingress
 ```
+Додайте у файл `hosts` рядок `127.0.0.1 webapp.lab.test` і відкрийте `http://webapp.lab.test`.
+Параметри (образи, кількість реплік, пароль БД, хост Ingress) задаються у `k8s/values.yaml`.
 
-Після запуску Swagger UI доступний за адресою http://localhost:8000/docs
-
-## Запуск тестів
+### Як запустити тести
 
 ```bash
-pip install -r requirements.txt
-pytest
+python -m pytest
 ```
-
-## CI/CD
-
-Azure DevOps pipeline автоматично запускається після push у гілку `main` і виконує: встановлення залежностей, запуск unit-тестів, збирання Docker-образу, присвоєння тегів та публікацію образу в Docker Hub.
-test
-test3
