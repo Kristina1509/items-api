@@ -17,6 +17,10 @@ on:
         required: false
         type: boolean
         default: false
+      artifact_name:
+        required: false
+        type: string
+        default: 'docker-image'
       dockerfile:
         description: 'Шлях до Dockerfile'
         required: false
@@ -69,6 +73,6 @@ jobs:
         if: ${{ !inputs.push }}
         uses: actions/upload-artifact@v4
         with:
-          name: docker-image
+          name: ${{ inputs.artifact_name }}
           path: /tmp/image.tar
           retention-days: 7
