@@ -17,10 +17,6 @@ on:
         required: false
         type: boolean
         default: false
-      artifact_name:
-        required: false
-        type: string
-        default: 'docker-image'
       dockerfile:
         description: 'Шлях до Dockerfile'
         required: false
