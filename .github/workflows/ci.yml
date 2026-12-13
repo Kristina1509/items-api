@@ -37,7 +37,53 @@ jobs:
     with:
       image_name: kristinaks23/items-api
       tag: latest
+      artifact_name: api-image
       push: ${{ github.ref == 'refs/heads/main' }}
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  docker-frontend:
+    needs: build-n-test
+    uses: ./.github/workflows/docker-pack-n-push.yml
+    with:
+      image_name: kristinaks23/items-frontend
+      tag: latest
+      dockerfile: ./frontend/Dockerfile
+      artifact_name: frontend-image
+      push: ${{ github.ref == 'refs/heads/main' }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  docker-migrator:
+    needs: build-n-test
+    uses: ./.github/workflows/docker-pack-n-push.yml
+    with:
+      image_name: kristinaks23/items-migrator
+      tag: latest
+      dockerfile: ./migrator/Dockerfile
+      artifact_name: migrator-image
+      push: ${{ github.ref == 'refs/heads/main' }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  helm-package:
+    needs: build-n-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Helm lint
+        run: helm lint k8s
+
+      - name: Helm package
+        run: helm package k8s --destination dist
+
+      - name: Upload chart artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: helm-chart
+          path: dist/*.tgz

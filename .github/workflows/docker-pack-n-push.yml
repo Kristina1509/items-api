@@ -22,6 +22,11 @@ on:
         required: false
         type: string
         default: './Dockerfile'
+      artifact_name:
+        description: 'Назва артефакту з образом (для гілок, відмінних від main)'
+        required: false
+        type: string
+        default: 'docker-image'
     secrets:
       DOCKERHUB_USERNAME:
         required: true
@@ -38,7 +43,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      # Тільки для main: вхід у Docker Hub і публікація
       - name: Login to Docker Hub
         if: ${{ inputs.push }}
         uses: docker/login-action@v3
@@ -69,6 +73,6 @@ jobs:
         if: ${{ !inputs.push }}
         uses: actions/upload-artifact@v4
         with:
-          name: docker-image
+          name: ${{ inputs.artifact_name }}
           path: /tmp/image.tar
           retention-days: 7
